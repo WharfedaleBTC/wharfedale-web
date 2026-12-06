@@ -40,7 +40,7 @@ export class Faucet {
       if (!/^wfc?1/i.test(address)) throw new Error();
       script = destination(address).script.toString('hex');
     } catch {
-      return Promise.reject(new FaucetError('not a Wharfedale address', 400));
+      return Promise.reject(new FaucetError('Not a Wharfedale address.', 400));
     }
     const now = Date.now();
     const window = this.settings.cooldownMinutes * 60_000;
@@ -50,7 +50,7 @@ export class Faucet {
       const last = this.#recent.get(key);
       if (last !== undefined) {
         const minutes = Math.ceil((window - (now - last)) / 60_000);
-        return Promise.reject(new FaucetError(`already paid recently; try again in ${minutes} min`, 429));
+        return Promise.reject(new FaucetError(`This address or device was paid recently. Try again in ${minutes} min.`, 429));
       }
     }
     // Reserve before paying: concurrent requests from one client or for one address must not
@@ -61,7 +61,7 @@ export class Faucet {
         return await this.#wallet.send(address, this.settings.amount);
       } catch (e) {
         for (const key of keys) this.#recent.delete(key);
-        throw new FaucetError(`faucet unavailable: ${(e as Error).message}`, 503);
+        throw new FaucetError(`The faucet is unavailable: ${(e as Error).message}`, 503);
       }
     });
     this.#queue = run.catch(() => undefined);

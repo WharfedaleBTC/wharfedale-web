@@ -151,9 +151,9 @@ export function AssetsListPage({ items, loading, error, notice, footer }: { item
               <ol className="index">
                 {rows.map((item, i) => (
                   <li key={item.key} {...reveal('up', i * 40)}>
-                    <div className="index__row" style={{ gridTemplateColumns: '4.5rem minmax(0, 1fr) auto' }}>
-                      <span className="index-no">{item.ticker}</span>
-                      <span>
+                    <div className="index__row chain-asset">
+                      <span className="index-no chain-asset__ticker">{item.ticker}</span>
+                      <span className="chain-asset__main">
                         <span className="row" style={{ gap: '0.5rem 0.75rem' }}>
                           <Link className="index__title" to={`/assets/${item.key}`}>{item.name}</Link>
                           <span className={item.kind === 'regulated' ? 'badge badge--signal' : 'badge'}>{item.kind}</span>
@@ -162,7 +162,7 @@ export function AssetsListPage({ items, loading, error, notice, footer }: { item
                           {item.facts} · <span className="mono">{item.assetId.slice(0, 8)}</span>
                         </span>
                       </span>
-                      <span className="row" style={{ gap: '0.5rem 1.25rem', justifyContent: 'flex-end' }}>
+                      <span className="chain-asset__actions">
                         <Link className="text-button link-rule" to={`/assets/${item.key}`}>View</Link>
                         {item.inWallet ? <span className="badge badge--accent">In wallet</span> : item.action ?? (item.kind === 'plain' ? <span className="hint">Shows in your wallet when you hold it</span> : null)}
                       </span>

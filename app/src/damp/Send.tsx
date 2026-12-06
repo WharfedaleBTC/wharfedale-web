@@ -7,7 +7,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { signTransfer, signerSnapshot } from '@damp/damp-signer';
 import { broadcastTransaction, liveAnchorUtxo } from '@damp/chain-wallet';
 import { deploymentQueryKeys } from '@damp/deployments';
-import { formatUnits, publicManifest, requirePublishedDeployment, shortHash, userFacingError, type Deployment, type PolicySnapshot } from '@damp/domain';
+import { publicManifest, requirePublishedDeployment, shortHash, userFacingError, type Deployment, type PolicySnapshot } from '@damp/domain';
+import { formatUnits } from '../lib/format';
 import { esploraUrlForDeployment, requireFreshAnchor, traverseLiveAnchor } from '@damp/esplora';
 import {
   createOperationReceipt,
@@ -404,7 +405,7 @@ export function RegulatedSend({ deployment }: { deployment: Deployment }) {
                 <div className="stack-lg">
                   <dl className="dl">
                     <div><dt>To</dt><dd>{shortHash(review.recipient.confidentialAddress, 14, 10)}</dd></div>
-                    <div><dt>Amount</dt><dd>{review.amount} {ticker}</dd></div>
+                    <div><dt>Amount</dt><dd>{formatUnits(parseTransferAmount(review.amount, precision).units, precision)} {ticker}</dd></div>
                     <div><dt>Network fee</dt><dd>{formatUnits(review.funding.fee, native?.precision ?? 8)} {native?.ticker ?? 'WBTC'}</dd></div>
                     <div><dt>Change to you</dt><dd>{formatUnits(review.funding.regulatedChange, precision)} {ticker}</dd></div>
                   </dl>

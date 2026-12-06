@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 import { useChainInfo, useConfig } from '../lib/api';
-import { useAssetView } from '../lib/assets';
+import { amountText, useAssetView } from '../lib/assets';
 import { ArrowLeft, ArrowRight } from './icons';
 import { Ticker, Words, reveal, useReveal } from './motion';
 
@@ -43,12 +43,12 @@ function Logo({ light }: { light?: boolean }) {
   );
 }
 
-function Header({ over, menu, setMenu }: { over: boolean; menu: boolean; setMenu: (v: boolean) => void }) {
+function Header({ over, tint, menu, setMenu }: { over: boolean; tint: boolean; menu: boolean; setMenu: (v: boolean) => void }) {
   const chain = useChainInfo().data;
   const path = useLocation().pathname;
   const nav = useNavItems();
   return (
-    <header className={over || menu ? 'site-header site-header--over' : 'site-header'}>
+    <header className={over || menu ? `site-header site-header--over${tint && !menu ? ' site-header--tint' : ''}` : 'site-header'}>
       <div className="site-header__bar">
         <Logo />
         <nav aria-label="Main" className="primary-nav">
@@ -157,7 +157,6 @@ function Footer() {
   const chain = useChainInfo().data;
   const native = useAssetView(chain?.feeAsset);
   const docs = config?.docsUrl ?? 'https://wharfedalebtc.github.io/wharfedale/';
-  const unit = config?.nativeAsset.ticker ?? '';
   return (
     <footer className="site-footer on-dark">
       <div className="shell">
@@ -209,7 +208,7 @@ function Footer() {
           <div>
             <dt className="footer-stats__term">Faucet</dt>
             <dd className="footer-stats__value">
-              {config?.faucet ? `${config.faucet.amount.toLocaleString('en-US')} ${unit} / ${config.faucet.cooldownMinutes} min` : config ? 'off' : '…'}
+              {config?.faucet ? `${native ? amountText(native, config.faucet.amount) : '…'} / ${config.faucet.cooldownMinutes} min` : config ? 'off' : '…'}
             </dd>
           </div>
         </dl>
@@ -237,6 +236,8 @@ export function Layout() {
   const home = path === '/';
   const [menu, setMenu] = useState(false);
   const [over, setOver] = useState(home);
+  // Scrolled within the hero: content passes under the bar, so it takes the hero's dark tone.
+  const [tint, setTint] = useState(false);
   useReveal();
 
   useEffect(() => setMenu(false), [path]);
@@ -245,6 +246,7 @@ export function Layout() {
     const onScroll = () => {
       const hero = document.getElementById('hero');
       setOver(window.scrollY < (hero?.offsetHeight ?? window.innerHeight) - 72);
+      setTint(window.scrollY > 8);
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -260,7 +262,7 @@ export function Layout() {
       <a className="skip-link" href="#content">
         Skip to content
       </a>
-      <Header over={over} menu={menu} setMenu={setMenu} />
+      <Header over={over} tint={tint} menu={menu} setMenu={setMenu} />
       {menu && <Menu close={() => setMenu(false)} />}
       <div id="content" className={home ? 'main main--bleed' : 'main'}>
         <Outlet />

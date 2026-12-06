@@ -1,6 +1,6 @@
 // One plain asset: its on-chain name, supply and issuance history, your balance, and Mint more for
 // the wallet that holds its reissuance token.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Masthead, SectionHead } from '../components/Layout';
@@ -37,23 +37,22 @@ function useIssuances(id: string) {
   });
 }
 
-function Mint({ id, precision, unit, onDone }: { id: string; precision: number; unit: string; onDone: () => void }) {
+function Mint({ id, precision, unit, onMinted }: { id: string; precision: number; unit: string; onMinted: (txid: string, text: string) => void }) {
   const { wallet } = useActiveWallet();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
   async function mint() {
     setBusy(true);
-    setMessage(null);
+    setError(null);
     try {
       const txid = await wallet!.reissue(id, parseAmount(amount, precision));
-      setMessage({ ok: true, text: `Minted ${amount} ${unit} · ${short(txid)}. It counts once the next block confirms it.` });
       setOpen(false);
       setAmount('');
-      onDone();
+      onMinted(txid, `Minted ${amount} ${unit} · ${short(txid)}.`);
     } catch (e) {
-      setMessage({ ok: false, text: (e as Error).message });
+      setError((e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -72,7 +71,7 @@ function Mint({ id, precision, unit, onDone }: { id: string; precision: number; 
           <button className="text-button link-rule" type="button" onClick={() => setOpen(true)}>Mint more</button>
         </div>
       )}
-      {message && <p className={message.ok ? 'hint' : 'hint err'} role="status">{message.text}</p>}
+      {error && <p className="hint err" role="alert">{error}</p>}
     </div>
   );
 }
@@ -93,20 +92,22 @@ function History({ id, precision }: { id: string; precision: number }) {
   const rows = all.slice(page * PAGE, page * PAGE + PAGE);
   return (
     <>
+      <div className="table-scroll">
       <table className="ledger">
-        <thead><tr><th scope="col">Block</th><th scope="col">Event</th><th scope="col" className="num">Amount</th><th scope="col" className="num">Total after</th><th scope="col">Transaction</th></tr></thead>
+        <thead><tr><th scope="col">Block</th><th scope="col">Event</th><th scope="col" className="num">Amount</th><th scope="col" className="num ledger__wide">Total after</th><th scope="col">Transaction</th></tr></thead>
         <tbody>
           {rows.map((issuance) => (
             <tr key={issuance.txid}>
               <td>{issuance.height?.toLocaleString('en-US') ?? '—'}</td>
               <td>{issuance.reissuance ? 'Mint' : 'Initial issuance'}</td>
               <td className="num">{issuance.amount !== undefined ? formatAmount(issuance.amount, precision) : 'confidential'}</td>
-              <td className="num">{formatAmount(totals.get(issuance.txid) ?? 0, precision)}</td>
-              <td className="mono" title={issuance.txid}>{short(issuance.txid, 6, 4)}</td>
+              <td className="num ledger__wide">{formatAmount(totals.get(issuance.txid) ?? 0, precision)}</td>
+              <td className="mono"><Link className="text-link" to={`/tx/${issuance.txid}`} title={issuance.txid}>{short(issuance.txid, 6, 4)}</Link></td>
             </tr>
           ))}
         </tbody>
       </table>
+      </div>
       {pages > 1 && (
         <div className="pager">
           <span className="hint">{page * PAGE + 1}–{Math.min(all.length, page * PAGE + PAGE)} of {all.length} issuances</span>
@@ -126,6 +127,20 @@ export function PlainAsset() {
   const view = useAssetView(id);
   const { wallet, balances } = useActiveWallet();
   const queryClient = useQueryClient();
+  // A mint counts once it's in a block: then the issued total and the history are read again.
+  // Kept here, not in Mint: the mint spends the reissuance token, so Mint unmounts until it confirms.
+  const [minted, setMinted] = useState<{ txid: string; text: string } | null>(null);
+  const mintHeight = useQuery({
+    queryKey: ['tx-height', minted?.txid ?? null],
+    enabled: !!minted,
+    refetchInterval: (q) => (q.state.data ? false : 1_000),
+    queryFn: () => client.txHeight(minted!.txid).then((h) => h ?? null),
+  });
+  useEffect(() => {
+    if (!mintHeight.data) return;
+    void queryClient.invalidateQueries({ queryKey: ['asset-issuances', id] });
+    void queryClient.invalidateQueries({ queryKey: ['asset', id] });
+  }, [mintHeight.data, id, queryClient]);
   if (record.isPending || !view) return <main className="shell section"><p className="lead">Loading the asset…</p></main>;
   const r = record.data;
   if (!r) {
@@ -158,7 +173,12 @@ export function PlainAsset() {
                 <Link to={`/wallet/send?asset=${id}`} className="button button--primary">Send <ArrowUpRight /></Link>
                 <Link to="/wallet/receive" className="button button--secondary">Receive <ArrowDownLeft /></Link>
               </div>
-              {canMint && <Mint id={id} precision={view.precision} unit={view.unit} onDone={() => void queryClient.invalidateQueries({ queryKey: ['asset-issuances', id] })} />}
+              {canMint && <Mint id={id} precision={view.precision} unit={view.unit} onMinted={(txid, text) => setMinted({ txid, text })} />}
+              {minted && (
+                <p className="hint" role="status">
+                  {minted.text} {mintHeight.data ? `Confirmed in block ${mintHeight.data.toLocaleString('en-US')}.` : 'It counts once the next block confirms it.'}
+                </p>
+              )}
             </div>
           ) : undefined
         }

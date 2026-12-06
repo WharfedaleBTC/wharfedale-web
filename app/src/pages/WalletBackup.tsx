@@ -22,6 +22,7 @@ function Part({ no, title, text, children }: { no: string; title: string; text: 
 export function WalletBackup() {
   const { active } = useWallets();
   const [reveal_, setReveal] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const navigate = useNavigate();
   if (!active) {
     return (
@@ -64,17 +65,30 @@ export function WalletBackup() {
           <button className="button button--lg button--secondary" onClick={download}>Download key file</button>
         </Part>
         <Part no="03" title="Remove from this browser" text="Funds stay on chain; import the wallet again with its phrase or key file.">
-          <button
-            className="button button--lg button--danger"
-            onClick={() => {
-              if (window.confirm(`Remove ${active.name} from this browser? Without its phrase or key file it can't be restored.`)) {
-                wallets.remove(active.name);
-                navigate('/wallet');
-              }
-            }}
-          >
-            Remove {active.name}
-          </button>
+          {removing ? (
+            <div className="confirm" role="alertdialog" aria-label={`Remove ${active.name}`}>
+              <p>
+                <strong>Remove {active.name} from this browser?</strong> Without its phrase or key file it can't be restored.
+              </p>
+              <div className="button-row">
+                <button
+                  className="button button--sm button--danger"
+                  type="button"
+                  onClick={() => {
+                    wallets.remove(active.name);
+                    navigate('/wallet');
+                  }}
+                >
+                  Remove
+                </button>
+                <button className="button button--sm button--secondary" type="button" onClick={() => setRemoving(false)}>Cancel</button>
+              </div>
+            </div>
+          ) : (
+            <button className="button button--lg button--danger" type="button" onClick={() => setRemoving(true)}>
+              Remove {active.name}
+            </button>
+          )}
         </Part>
       </section>
     </main>

@@ -2,7 +2,8 @@
 // opens the asset's page; × removes the asset from this browser after a confirmation.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { formatUnits, supplyModeLabel, userFacingError, type Deployment } from '@damp/domain';
+import { supplyModeLabel, userFacingError, type Deployment } from '@damp/domain';
+import { formatUnits } from '../lib/format';
 import type { AssetBalance } from '@damp/wallet-sync';
 import { ArrowDownLeft, ArrowUpRight } from '../components/icons';
 import { Ticker, reveal } from '../components/motion';

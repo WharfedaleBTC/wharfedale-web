@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import type { EsploraIn, EsploraOut, EsploraTx } from '../lib/api';
 import { amountText, useAssetView } from '../lib/assets';
 import { short } from '../lib/format';
@@ -24,10 +25,16 @@ function kind(tx: EsploraTx): string {
   return 'transfer';
 }
 
-function who(o: EsploraOut): string {
+/** Who an output pays; an address links to its page. */
+function who(o: EsploraOut): React.ReactNode {
   if (o.scriptpubkey_type === 'fee') return 'network fee';
   if (o.scriptpubkey_type === 'op_return') return o.scriptpubkey.startsWith('6a0457464131') ? 'asset name (on chain)' : 'data';
-  return o.scriptpubkey_address ? short(o.scriptpubkey_address, 12, 10) : short(o.scriptpubkey, 10, 6);
+  if (!o.scriptpubkey_address) return short(o.scriptpubkey, 10, 6);
+  return (
+    <Link className="tx__link" to={`/address/${o.scriptpubkey_address}`} title={o.scriptpubkey_address}>
+      {short(o.scriptpubkey_address, 12, 10)}
+    </Link>
+  );
 }
 
 function Line({ who, amount }: { who: React.ReactNode; amount?: React.ReactNode }) {
@@ -54,7 +61,10 @@ function Input({ i }: { i: EsploraIn }) {
           amount={i.issuance.assetamount !== undefined ? <Amount asset={i.issuance.asset_id} value={i.issuance.assetamount} /> : <span className="muted">hidden</span>}
         />
       )}
-      <Line who={i.prevout ? who(i.prevout) : `${short(i.txid)}:${i.vout}`} amount={<Amount asset={i.prevout?.asset} value={i.prevout?.value} />} />
+      <Line
+        who={i.prevout ? who(i.prevout) : <Link className="tx__link" to={`/tx/${i.txid}`}>{`${short(i.txid)}:${i.vout}`}</Link>}
+        amount={<Amount asset={i.prevout?.asset} value={i.prevout?.value} />}
+      />
     </>
   );
 }
@@ -65,7 +75,7 @@ export function Tx({ tx, index = 0 }: { tx: EsploraTx; index?: number }) {
     <article id={tx.txid} className="tx" {...reveal('up', Math.min(index, 6) * 50)}>
       <div className="tx__head">
         <span className="index-no">{String(index + 1).padStart(2, '0')}</span>
-        <span className="mono">{short(tx.txid, 12, 10)}</span>
+        <a className="mono tx__link" href={`#${tx.txid}`} title={tx.txid}>{short(tx.txid, 12, 10)}</a>
         <span className={k === 'coinbase' ? 'badge' : k === 'issuance' || k === 'reissuance' ? 'badge badge--accent' : 'badge badge--signal'}>{k}</span>
       </div>
       <div className="tx__flow">

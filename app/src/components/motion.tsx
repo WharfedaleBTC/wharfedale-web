@@ -20,9 +20,13 @@ export function useReveal() {
       },
       { rootMargin: '0px 0px -6% 0px' },
     );
+    // Tracked per observer, not on the element: a remount (React's dev double-mount included)
+    // starts a new observer that must pick up every element again.
+    const watched = new WeakSet<Element>();
     const scan = () =>
-      document.querySelectorAll<HTMLElement>('[data-reveal]:not([data-watched])').forEach((el) => {
-        el.dataset.watched = '';
+      document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => {
+        if (watched.has(el) || /\bin\b/.test(el.dataset.reveal ?? '')) return;
+        watched.add(el);
         io.observe(el);
       });
     scan();

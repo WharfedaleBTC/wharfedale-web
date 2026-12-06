@@ -215,6 +215,7 @@ a.text-link:hover { text-decoration-color: currentColor; }
   transition: background-color var(--slow) var(--ease), border-color var(--slow) var(--ease), backdrop-filter var(--slow) var(--ease);
 }
 .site-header--over { background: transparent; border-bottom-color: transparent; backdrop-filter: none; }
+.site-header--over.site-header--tint { background: rgb(4 27 18 / 0.82); border-bottom-color: var(--paper-10); backdrop-filter: blur(12px); }
 .site-header__bar { display: grid; grid-template-columns: 1fr auto; align-items: center; height: var(--header-h); padding-inline: var(--gutter); max-width: 120rem; margin-inline: auto; }
 @media (width >= 64rem) {
   .site-header__bar { grid-template-columns: 1fr auto 1fr; }
@@ -401,8 +402,11 @@ a.text-link:hover { text-decoration-color: currentColor; }
 .index--strong { border-top-color: var(--ink); }
 .index__row { position: relative; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: center; column-gap: 1rem; padding: 1.25rem 0.75rem 1.25rem 0; border-bottom: 1px solid var(--line); transition: background-color var(--calm) var(--ease-out), padding var(--calm) var(--ease); }
 .index__row::before { content: ''; position: absolute; left: 0; top: -1px; bottom: -1px; width: 3px; background: var(--accent); transform: scaleY(0); transform-origin: bottom; transition: transform var(--slow) var(--ease); }
-a.index__row:hover, button.index__row:hover { background: var(--surface); padding-left: 1rem; }
-a.index__row:hover::before, button.index__row:hover::before { transform: scaleY(1); }
+/* Only where a pointer hovers: on touch screens a tapped row would keep the shifted state. */
+@media (hover: hover) {
+  a.index__row:hover, button.index__row:hover { background: var(--surface); padding-left: 1rem; }
+  a.index__row:hover::before, button.index__row:hover::before { transform: scaleY(1); }
+}
 .index__title { font-size: 1.0625rem; font-weight: 600; font-stretch: 96%; letter-spacing: -0.012em; }
 .index__text { margin-top: 0.375rem; font-size: 0.875rem; line-height: 1.6; color: var(--ink-3); }
 .index__arrow { width: 1rem; height: 1rem; color: var(--ink-3); transition: transform var(--calm) var(--ease), color var(--calm) var(--ease); }
@@ -540,6 +544,8 @@ a.index__row:hover .index__arrow { transform: translate(3px, -3px); color: var(-
 .hero .spec { margin-top: 2.25rem; }
 .hero__summary { margin-top: 1.75rem; max-width: 30rem; font-size: 0.9375rem; line-height: 1.7; color: rgb(255 255 255 / 0.65); }
 .hero__actions { margin-top: 2.25rem; display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.hero__actions > .button { flex: 1 1 auto; }
+@media (width >= 40rem) { .hero__actions > .button { flex: none; } }
 .hero__in { animation: rise-in 900ms var(--ease) both; animation-delay: var(--d, 0ms); }
 
 /* The rail of recent blocks along the foot of the hero. Blocks come only with transactions;
@@ -650,7 +656,7 @@ code { font-family: var(--font-mono); font-size: 0.92em; }
 
 /* ───────────────────────────────────────────────────── explorer ───── */
 
-.blocks-row { grid-template-columns: minmax(5rem, 7rem) minmax(0, 1fr) auto 1rem; }
+.blocks-row { grid-template-columns: 4.5rem minmax(0, 1fr) auto 1rem; }
 @media (width >= 48rem) {
   .blocks-row { grid-template-columns: 7rem minmax(0, 1fr) 6rem 6rem 7rem 1rem; }
 }
@@ -673,8 +679,10 @@ code { font-family: var(--font-mono); font-size: 0.92em; }
 .tx__line { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.375rem; border-bottom: 1px dashed var(--ink-12); font-family: var(--font-mono); font-size: 0.75rem; }
 .tx__line:last-child { border-bottom: 0; }
 .tx__who { min-width: 0; overflow-wrap: anywhere; color: var(--ink-2); }
+.tx__link { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.2em; transition: text-decoration-color var(--swift) var(--ease-out); }
+.tx__link:hover, .tx__link:focus-visible { text-decoration-color: currentColor; }
 .tx__amount { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
-.pager { display: flex; justify-content: space-between; gap: 1rem; }
+.pager { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 1rem; }
 
 /* ─────────────────────────────────────────────────────── wallet ───── */
 
@@ -830,13 +838,34 @@ code { font-family: var(--font-mono); font-size: 0.92em; }
 .facts dt { display: flex; align-items: center; font-family: var(--font-mono); font-size: 0.625rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3); }
 .ledger { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 .ledger th { padding: 0.75rem 1rem 0.75rem 0; border-bottom: 1px solid var(--ink); text-align: left; font-family: var(--font-mono); font-size: 0.5625rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3); font-weight: 400; }
-.ledger td { padding: 1rem 1rem 1rem 0; border-bottom: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }
+.ledger td { padding: 1rem 1rem 1rem 0; border-bottom: 1px solid var(--line); vertical-align: middle; overflow-wrap: break-word; }
 .ledger .num { text-align: right; padding-right: 0; font-family: var(--font-mono); }
+/* Numbers and short ids never break mid-value; on phones the table scrolls sideways if it must,
+   and columns marked wide give way. */
+.ledger .num, .ledger td.mono { white-space: nowrap; overflow-wrap: normal; }
+.ledger .num + td, .ledger .num + th { padding-left: 1rem; }
+.table-scroll { overflow-x: auto; }
+@media (width < 40rem) { .ledger__wide { display: none; } }
 .pager { align-items: center; padding-top: 1.25rem; }
 .asset-page { max-width: 60rem; }
 .filter-bar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: stretch; }
 @media (width >= 48rem) { .filter-bar { grid-template-columns: minmax(0, 1fr) auto; } }
-.filter-bar .segmented button { padding-inline: 1.25rem; white-space: nowrap; }
+.filter-bar .segmented button { padding-inline: 0.5rem; letter-spacing: 0.08em; white-space: nowrap; }
+@media (width >= 30rem) { .filter-bar .segmented button { padding-inline: 1.25rem; letter-spacing: 0.14em; } }
+/* A chain asset: on phones the ticker sits over the name and the actions go underneath; from
+   tablets up they take their own columns either side. */
+.chain-asset { grid-template-columns: minmax(0, 1fr); row-gap: 0.5rem; }
+.chain-asset__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.25rem; }
+.chain-asset__actions .hint { flex: 1 1 12rem; }
+@media (width >= 48rem) {
+  .chain-asset { grid-template-columns: 4.5rem minmax(0, 1fr) auto; }
+  .chain-asset__actions { justify-content: flex-end; max-width: 20rem; }
+  .chain-asset__actions .hint { flex: 0 1 12rem; text-align: right; }
+}
+@media (width >= 80rem) {
+  .chain-asset__actions { max-width: none; }
+  .chain-asset__actions .hint { flex: none; }
+}
 .pager__pages { display: inline-flex; align-items: center; gap: 0.25rem; }
 .pager__page { min-width: 2.25rem; height: 2.25rem; border: 1px solid var(--ink-15); background: transparent; font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-3); cursor: pointer; }
 .pager__page[aria-current='page'] { background: var(--ink); border-color: var(--ink); color: #fff; }

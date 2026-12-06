@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { DEFAULT_FEE, destination } from '@wharfedale/sdk';
@@ -33,6 +33,11 @@ function PlainSend({ asset }: { asset: string | undefined }) {
   const [to, setTo] = useState('');
   const [amount, setAmount] = useState('');
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  // On phones the summary sits below the buttons: bring an outcome into view.
+  const outcome = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (status.kind === 'ok' || status.kind === 'error' || status.kind === 'sent') outcome.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [status.kind]);
   const confirmed = useQuery({
     queryKey: ['tx-height', status.kind === 'sent' ? status.txid : null],
     enabled: status.kind === 'sent',
@@ -71,6 +76,8 @@ function PlainSend({ asset }: { asset: string | undefined }) {
     setStatus({ kind: 'sending' });
     try {
       setStatus({ kind: 'sent', txid: await client.sendTransaction(await build()) });
+      // Sent: the amount clears so a second tap can't send it again.
+      setAmount('');
     } catch (e) {
       setStatus({ kind: 'error', message: (e as Error).message });
     }
@@ -84,6 +91,11 @@ function PlainSend({ asset }: { asset: string | undefined }) {
     );
   }
   const maxBase = asset === feeAsset ? Math.max(0, available - DEFAULT_FEE) : available;
+  // More than the wallet holds (WBTC leaves room for the fee): said here, not after a failed build.
+  if (!amountError && base && balances.data && base > maxBase) {
+    amountError = `More than you have: up to ${amountText(view, maxBase)}${asset === feeAsset ? ' after the fee' : ''}.`;
+  }
+  const ready = !!dest && !!base && !amountError;
   const busy = status.kind === 'checking' || status.kind === 'sending';
   const step = (n: number): 'done' | 'active' | 'error' | undefined => {
     const k = status.kind;
@@ -128,10 +140,10 @@ function PlainSend({ asset }: { asset: string | undefined }) {
               {amountError && <span className="err hint">{amountError}</span>}
             </div>
             <div className="button-row">
-              <button className="button button--lg button--secondary" disabled={!dest || !base || busy} aria-busy={status.kind === 'checking'} onClick={check}>
+              <button className="button button--lg button--secondary" disabled={!ready || busy} aria-busy={status.kind === 'checking'} onClick={check}>
                 Check on node
               </button>
-              <button className="button button--lg button--primary" disabled={!dest || !base || busy} aria-busy={status.kind === 'sending'} onClick={send}>
+              <button className="button button--lg button--primary" disabled={!ready || busy} aria-busy={status.kind === 'sending'} onClick={send}>
                 Send {base ? amountText(view, base) : ''} <ArrowRight />
               </button>
             </div>
@@ -160,23 +172,27 @@ function PlainSend({ asset }: { asset: string | undefined }) {
                   <li data-state={step(2)}>Broadcast</li>
                   <li data-state={step(3)}>In a block</li>
                 </ol>
-                {status.kind === 'error' && <p className="notice notice--danger">{status.message}</p>}
-                {status.kind === 'ok' && <p className="notice">The node would accept it.</p>}
-                {status.kind === 'sent' && (
-                  <p className="notice" role="status">
-                    <span className="mono">{short(status.txid)}</span>
-                    <br />
-                    {confirmed.data ? (
-                      <>
-                        Confirmed in{' '}
-                        <Link className="text-link" to={`/block-height/${confirmed.data}`}>
-                          block {confirmed.data.toLocaleString('en-US')}
-                        </Link>
-                      </>
-                    ) : (
-                      'Waiting for a block…'
-                    )}
-                  </p>
+                {(status.kind === 'error' || status.kind === 'ok' || status.kind === 'sent') && (
+                <div ref={outcome} style={{ scrollMarginBottom: '1.5rem' }}>
+                  {status.kind === 'error' && <p className="notice notice--danger">{status.message}</p>}
+                  {status.kind === 'ok' && <p className="notice">The node would accept it.</p>}
+                  {status.kind === 'sent' && (
+                    <p className="notice" role="status">
+                      <span className="mono">{short(status.txid)}</span>
+                      <br />
+                      {confirmed.data ? (
+                        <>
+                          Confirmed in{' '}
+                          <Link className="text-link" to={`/block-height/${confirmed.data}`}>
+                            block {confirmed.data.toLocaleString('en-US')}
+                          </Link>
+                        </>
+                      ) : (
+                        'Waiting for a block…'
+                      )}
+                    </p>
+                  )}
+                </div>
                 )}
               </div>
             </div>

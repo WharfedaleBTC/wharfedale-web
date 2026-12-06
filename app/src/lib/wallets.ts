@@ -42,7 +42,9 @@ function write(s: Store) {
 export const wallets = {
   add(w: StoredWallet) {
     const s = read();
-    if (s.wallets.some((x) => x.name === w.name)) throw new Error(`a wallet named "${w.name}" exists`);
+    if (s.wallets.some((x) => x.name === w.name)) throw new Error(`A wallet named "${w.name}" is already in this browser. Pick another name.`);
+    const same = s.wallets.find((x) => x.secret === w.secret);
+    if (same) throw new Error(`This wallet is already in this browser, as "${same.name}".`);
     write({ active: w.name, wallets: [...s.wallets, w] });
   },
   remove(name: string) {

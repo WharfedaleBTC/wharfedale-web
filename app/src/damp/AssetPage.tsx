@@ -2,7 +2,8 @@
 // history of policies, all from the registry and the chain. Works for assets not yet in the wallet.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { formatUnits, shortHash, userFacingError, type Deployment } from '@damp/domain';
+import { shortHash, userFacingError, type Deployment } from '@damp/domain';
+import { formatUnits } from '../lib/format';
 import { blockedSince, describePolicyEvent, entryKey, holderTransfers, pageOf, type PolicyEvent } from '@damp/policy-timeline';
 import { deploymentRegistryPath, registryFileUrl, type CanonicalDeployment } from '@damp/registry';
 import { Masthead, SectionHead } from '../components/Layout';
@@ -59,7 +60,7 @@ function Coins({ deployment, blocked, paused }: { deployment: Deployment; blocke
   const coins = snapshot.utxos.filter((u) => u.source === 'holder' && u.deploymentId === deployment.deploymentId && (u.status === 'confirmed' || u.status === 'unconfirmed'));
   if (!coins.length) return <p className="hint">No coins yet. Share your receive address to get some.</p>;
   return (
-    <table className="ledger">
+    <div className="table-scroll"><table className="ledger">
       <thead>
         <tr><th scope="col">Coin</th><th scope="col">State</th><th scope="col" className="num">Amount</th></tr>
       </thead>
@@ -77,7 +78,7 @@ function Coins({ deployment, blocked, paused }: { deployment: Deployment; blocke
           );
         })}
       </tbody>
-    </table>
+    </table></div>
   );
 }
 
@@ -190,7 +191,7 @@ export function RegulatedAssetPage({ fallback }: { fallback?: ReactNode }) {
             <Section label="Policy" title="Blacklist" aside={<span className="badge">{policy.entryCount} blocked</span>}>
               <p className="hint">The verifier refuses any transfer that spends one of these exact coins. Notes are the issuer's and public.</p>
               {policy.entries.length ? (
-                <table className="ledger">
+                <div className="table-scroll"><table className="ledger">
                   <thead><tr><th scope="col">Coin</th><th scope="col">Issuer note</th><th scope="col">Since</th></tr></thead>
                   <tbody>
                     {policy.entries.map((e) => (
@@ -201,7 +202,7 @@ export function RegulatedAssetPage({ fallback }: { fallback?: ReactNode }) {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </table></div>
               ) : (
                 <p className="hint">No coins are blocked.</p>
               )}

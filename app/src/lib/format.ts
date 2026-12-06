@@ -5,6 +5,19 @@ export function formatAmount(base: number, precision = 0): string {
   return v.toLocaleString('en-US', { minimumFractionDigits: precision, maximumFractionDigits: precision });
 }
 
+/**
+ * Base units as display units for bigint amounts (regulated assets), in the same style as
+ * `formatAmount`: en-US grouping and every decimal place, whatever the browser's language.
+ */
+export function formatUnits(amount: bigint | string | number, precision = 0): string {
+  const value = BigInt(amount);
+  const abs = value < 0n ? -value : value;
+  const scale = 10n ** BigInt(precision);
+  const whole = (abs / scale).toLocaleString('en-US');
+  const frac = precision ? `.${(abs % scale).toString().padStart(precision, '0')}` : '';
+  return `${value < 0n ? '-' : ''}${whole}${frac}`;
+}
+
 /** "250.5" with precision 2 → 25050 base units; throws on bad input. */
 export function parseAmount(text: string, precision = 0): number {
   const t = text.replace(/[,\s]/g, '');
